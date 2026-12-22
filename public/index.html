@@ -1,0 +1,446 @@
+<!DOCTYPE html>
+<html lang="en" class="dark">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+  <meta name="theme-color" content="#4F46E5" />
+  <link rel="manifest" href="manifest.json" />
+  <title>StudentPulse AI — Career Readiness & Skill Intelligence</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;500;600&family=Plus+Jakarta+Sans:wght@400;500;600;700;800&family=Space+Grotesk:wght@600;700&display=swap" rel="stylesheet" />
+  <script>
+    tailwind.config = {
+      darkMode: 'class',
+      theme: {
+        extend: {
+          fontFamily: {
+            sans: ['"Plus Jakarta Sans"', 'sans-serif'],
+            display: ['"Space Grotesk"', 'sans-serif'],
+            mono: ['"JetBrains Mono"', 'monospace'],
+          },
+        },
+      },
+    };
+  </script>
+  <link rel="stylesheet" href="css/style.css" />
+</head>
+<body class="bg-rose-50/40 text-slate-900 dark:bg-[#09070D] dark:text-rose-50 transition-colors duration-300 selection:bg-rose-500 selection:text-white">
+
+  <!-- 1. LAUNCH SPLASH OVERLAY -->
+  <div id="logoLaunchSplash" onclick="dismissLaunchSplash()" title="Click anywhere to skip intro" style="will-change: opacity, transform; transition: opacity 0.95s cubic-bezier(0.22, 1, 0.36, 1), transform 0.95s cubic-bezier(0.22, 1, 0.36, 1);" class="fixed inset-0 z-[120] flex flex-col items-center justify-center bg-[#040710] select-none cursor-pointer overflow-hidden">
+    <canvas id="splashParticleCanvas" class="absolute inset-0 w-full h-full pointer-events-none opacity-75"></canvas>
+    <div class="absolute inset-0 bg-[radial-gradient(circle_at_center,rgba(99,102,241,0.18)_0%,rgba(4,7,16,0.95)_70%)] pointer-events-none"></div>
+    <div class="absolute w-[34rem] h-[34rem] rounded-full bg-indigo-600/15 blur-3xl pointer-events-none"></div>
+    <div class="absolute w-80 h-80 rounded-full bg-emerald-500/15 blur-3xl pointer-events-none"></div>
+
+    <div id="splashLogoStage" class="splash-logo-breath relative flex items-center justify-center w-52 h-52">
+      <div class="splash-sonar-1 absolute inset-6 rounded-full border border-indigo-400/40 pointer-events-none"></div>
+      <div class="splash-sonar-2 absolute inset-6 rounded-full border border-emerald-400/35 pointer-events-none"></div>
+      <div class="absolute inset-1 rounded-full border border-indigo-400/20"></div>
+      <div class="splash-orbit-cw absolute inset-3 rounded-full border border-dashed border-indigo-400/45">
+        <span class="absolute -top-1 left-1/2 -translate-x-1/2 w-2.5 h-2.5 rounded-full bg-indigo-400 shadow-[0_0_12px_#818cf8]"></span>
+      </div>
+      <div class="splash-orbit-ccw absolute inset-7 rounded-full border border-emerald-400/35">
+        <span class="absolute -bottom-1 left-1/2 -translate-x-1/2 w-2.5 h-2.5 rounded-full bg-emerald-400 shadow-[0_0_12px_#34d399]"></span>
+      </div>
+      <div class="relative w-28 h-28 rounded-[1.75rem] bg-gradient-to-br from-indigo-600/30 via-violet-600/25 to-emerald-500/25 border border-indigo-300/40 flex items-center justify-center shadow-[0_0_55px_rgba(99,102,241,0.38)] overflow-hidden">
+        <div class="splash-shimmer absolute inset-y-0 w-10 bg-gradient-to-r from-transparent via-white/30 to-transparent pointer-events-none"></div>
+        <svg class="w-16 h-16 text-indigo-400 relative z-10" viewBox="0 0 48 48" fill="none">
+          <path class="splash-hex-path" d="M24 4L41 14V34L24 44L7 34V14L24 4Z" stroke="url(#splashGrad)" stroke-width="2.6" stroke-linejoin="round"/>
+          <path class="splash-pulse-path" d="M13 25H19L22.5 17L26.5 31L30 23H35" stroke="#10B981" stroke-width="2.7" stroke-linecap="round" stroke-linejoin="round"/>
+          <circle class="splash-node" style="animation-delay: 0.6s;" cx="24" cy="4" r="2.3" fill="#818CF8"/>
+          <circle class="splash-node" style="animation-delay: 0.78s;" cx="41" cy="14" r="2.3" fill="#A78BFA"/>
+          <circle class="splash-node" style="animation-delay: 0.96s;" cx="41" cy="34" r="2.3" fill="#34D399"/>
+          <circle class="splash-node" style="animation-delay: 1.14s;" cx="24" cy="44" r="2.3" fill="#34D399"/>
+          <circle class="splash-node" style="animation-delay: 1.32s;" cx="7" cy="34" r="2.3" fill="#818CF8"/>
+          <circle class="splash-node" style="animation-delay: 1.5s;" cx="7" cy="14" r="2.3" fill="#A78BFA"/>
+          <defs>
+            <linearGradient id="splashGrad" x1="7" y1="4" x2="41" y2="44" gradientUnits="userSpaceOnUse">
+              <stop stop-color="#818CF8"/>
+              <stop offset="0.5" stop-color="#C084FC"/>
+              <stop offset="1" stop-color="#34D399"/>
+            </linearGradient>
+          </defs>
+        </svg>
+      </div>
+    </div>
+
+    <div class="mt-7 text-center px-6 relative z-10">
+      <h1 class="splash-title-reveal font-display text-3xl sm:text-5xl font-extrabold text-white">
+        StudentPulse <span class="text-transparent bg-clip-text bg-gradient-to-r from-indigo-400 via-violet-400 to-emerald-400">AI</span>
+      </h1>
+      <p class="splash-sub-reveal text-xs text-slate-300/90 font-medium tracking-[0.26em] uppercase mt-3">
+        Career Readiness &amp; Skill Intelligence
+      </p>
+      <div class="splash-dev-reveal mt-4 inline-flex items-center gap-2 px-3.5 py-1.5 rounded-full bg-indigo-500/15 border border-indigo-400/30">
+        <span class="w-1.5 h-1.5 rounded-full bg-emerald-400 animate-ping"></span>
+        <span class="text-[11px] font-semibold tracking-[0.18em] uppercase text-indigo-300">
+          Developed by Chatur AI
+        </span>
+      </div>
+    </div>
+
+    <div class="mt-9 w-72 max-w-[82vw] relative z-10">
+      <div class="flex items-center justify-between text-[10px] font-mono text-slate-400 mb-2">
+        <span id="splashStatusText">Initializing Neural Workspace...</span>
+        <span id="splashPercentText" class="text-indigo-300 font-semibold">0%</span>
+      </div>
+      <div class="h-1.5 w-full rounded-full bg-slate-800/90 overflow-hidden p-0.5 border border-slate-700/60">
+        <div id="splashProgressBar" style="transform: scaleX(0); transform-origin: left center; will-change: transform;" class="h-full w-full rounded-full bg-gradient-to-r from-indigo-500 via-violet-500 to-emerald-400 shadow-[0_0_12px_rgba(99,102,241,0.7)]"></div>
+      </div>
+      <p class="text-center text-[10px] text-slate-500 mt-3 tracking-wide">Click anywhere to enter immediately</p>
+    </div>
+  </div>
+
+  <!-- Ambient Gradient Background -->
+  <div class="fixed inset-0 pointer-events-none overflow-hidden -z-10">
+    <div class="ambient-orb absolute -top-32 -left-32 w-96 h-96 rounded-full bg-indigo-500/10 dark:bg-indigo-600/15 blur-3xl"></div>
+    <div class="ambient-orb absolute top-1/2 -right-32 w-96 h-96 rounded-full bg-violet-500/10 dark:bg-violet-600/15 blur-3xl" style="animation-delay: -5s;"></div>
+    <div class="ambient-orb absolute -bottom-32 left-1/3 w-96 h-96 rounded-full bg-emerald-500/10 dark:bg-emerald-500/10 blur-3xl" style="animation-delay: -9s;"></div>
+  </div>
+
+  <!-- 2. AUTHENTICATION GATEWAY -->
+  <div id="authGateway" class="min-h-screen flex items-center justify-center p-4">
+    <div class="w-full max-w-md rounded-2xl bg-white/90 dark:bg-[#0D1322]/90 border border-slate-200/80 dark:border-slate-800 backdrop-blur-xl shadow-2xl p-6 sm:p-8 view-enter">
+      <div class="flex items-center justify-between mb-6">
+        <div class="flex items-center gap-3">
+          <div class="w-10 h-10 rounded-xl bg-gradient-to-br from-indigo-600 to-violet-600 flex items-center justify-center shadow-lg shadow-indigo-500/25">
+            <svg class="w-6 h-6 text-white" viewBox="0 0 48 48" fill="none">
+              <path d="M24 4L41 14V34L24 44L7 34V14L24 4Z" stroke="currentColor" stroke-width="3" stroke-linejoin="round"/>
+              <path d="M13 25H19L22.5 17L26.5 31L30 23H35" stroke="#34D399" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/>
+            </svg>
+          </div>
+          <div>
+            <h2 class="font-display font-bold text-lg tracking-tight">StudentPulse <span class="text-indigo-500">AI</span></h2>
+            <p class="text-[11px] text-slate-500 dark:text-slate-400">KIET University Career Intelligence</p>
+          </div>
+        </div>
+        <button onclick="toggleTheme()" aria-label="Toggle theme" class="p-2 rounded-xl border border-slate-200 dark:border-slate-800 hover:bg-slate-100 dark:hover:bg-slate-800/70 transition">
+          <svg class="w-4 h-4 hidden dark:block text-amber-400" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><circle cx="12" cy="12" r="4"/><path d="M12 2v2m0 16v2M4.93 4.93l1.41 1.41m11.32 11.32l1.41 1.41M2 12h2m16 0h2M6.34 17.66l-1.41 1.41M19.07 4.93l-1.41 1.41"/></svg>
+          <svg class="w-4 h-4 block dark:hidden text-slate-700" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path d="M12 3a6 6 0 0 0 9 9 9 9 0 1 1-9-9Z"/></svg>
+        </button>
+      </div>
+
+      <div class="grid grid-cols-2 gap-1 p-1 rounded-xl bg-slate-100 dark:bg-slate-900/90 border border-slate-200/60 dark:border-slate-800 mb-5">
+        <button id="authTabLogin" onclick="setAuthMode('login')" class="py-2 text-xs font-semibold rounded-lg bg-white dark:bg-indigo-600 text-slate-900 dark:text-white shadow-sm transition">Sign In</button>
+        <button id="authTabRegister" onclick="setAuthMode('register')" class="py-2 text-xs font-semibold rounded-lg text-slate-500 dark:text-slate-400 hover:text-slate-900 dark:hover:text-white transition">Create Account</button>
+      </div>
+
+      <form id="authForm" onsubmit="handleAuthSubmit(event)" class="space-y-4">
+        <div id="authErrorBox" class="hidden p-3 rounded-xl bg-rose-500/10 border border-rose-500/30 text-rose-600 dark:text-rose-400 text-xs font-medium"></div>
+        <div id="authNameWrap" class="hidden">
+          <label class="block text-xs font-semibold text-slate-600 dark:text-slate-300 mb-1">Full Name</label>
+          <input id="authName" type="text" placeholder="e.g., Pranjal Prakhar" class="w-full px-3.5 py-2.5 rounded-xl text-sm bg-slate-50 dark:bg-slate-900/90 border border-slate-200 dark:border-slate-800 focus:outline-none focus:border-indigo-500" />
+        </div>
+        <div>
+          <label class="block text-xs font-semibold text-slate-600 dark:text-slate-300 mb-1">University Email</label>
+          <input id="authEmail" type="email" required value="pranjal.2628mca0136@kiet.edu" placeholder="name@kiet.edu" class="w-full px-3.5 py-2.5 rounded-xl text-sm bg-slate-50 dark:bg-slate-900/90 border border-slate-200 dark:border-slate-800 focus:outline-none focus:border-indigo-500" />
+        </div>
+        <div>
+          <label class="block text-xs font-semibold text-slate-600 dark:text-slate-300 mb-1">Password</label>
+          <input id="authPassword" type="password" required value="ChaturAI@2026" placeholder="••••••••" class="w-full px-3.5 py-2.5 rounded-xl text-sm bg-slate-50 dark:bg-slate-900/90 border border-slate-200 dark:border-slate-800 focus:outline-none focus:border-indigo-500" />
+        </div>
+        <button type="submit" id="authSubmitBtn" class="w-full py-2.5 px-4 rounded-xl bg-gradient-to-r from-indigo-600 to-violet-600 hover:from-indigo-500 hover:to-violet-500 text-white font-semibold text-sm shadow-lg shadow-indigo-500/25 transition">
+          Sign In to Workspace
+        </button>
+      </form>
+
+      <div class="relative my-5">
+        <div class="absolute inset-0 flex items-center"><div class="w-full border-t border-slate-200 dark:border-slate-800"></div></div>
+        <div class="relative flex justify-center text-[11px] uppercase"><span class="px-2.5 bg-white dark:bg-[#0D1322] text-slate-400">Or Instant Access</span></div>
+      </div>
+
+      <button onclick="enterQuickDemo()" class="w-full py-2.5 px-4 rounded-xl border border-emerald-500/40 bg-emerald-500/10 hover:bg-emerald-500/20 text-emerald-700 dark:text-emerald-300 font-semibold text-xs flex items-center justify-center gap-2 transition">
+        <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path d="M13 2L3 14h9l-1 8 10-12h-9l1-8z"/></svg>
+        1-Click Synthetic Student Workspace (KIET MCA)
+      </button>
+
+      <div class="mt-5 pt-3 border-t border-slate-200/80 dark:border-slate-800/80 text-center">
+        <p class="text-[11px] font-medium text-slate-500 dark:text-slate-400">
+          Developed by <span class="font-bold text-indigo-600 dark:text-indigo-400">Chatur AI</span>
+        </p>
+      </div>
+    </div>
+  </div>
+
+  <!-- 3. MAIN WORKSPACE SHELL -->
+  <div id="appWorkspace" class="hidden min-h-screen flex flex-col lg:flex-row">
+    <aside id="desktopSidebar" class="hidden lg:flex lg:flex-col w-64 shrink-0 border-r border-slate-200/80 dark:border-slate-800/80 bg-white/80 dark:bg-[#0B101D]/90 backdrop-blur-xl transition-all duration-300">
+      <div class="h-16 px-4 flex items-center justify-between border-b border-slate-200/80 dark:border-slate-800/80">
+        <div class="flex items-center gap-2.5 overflow-hidden">
+          <div class="w-9 h-9 shrink-0 rounded-xl bg-gradient-to-br from-indigo-600 to-violet-600 flex items-center justify-center shadow-md shadow-indigo-500/25">
+            <svg class="w-5 h-5 text-white" viewBox="0 0 48 48" fill="none">
+              <path d="M24 4L41 14V34L24 44L7 34V14L24 4Z" stroke="currentColor" stroke-width="3" stroke-linejoin="round"/>
+              <path d="M13 25H19L22.5 17L26.5 31L30 23H35" stroke="#34D399" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/>
+            </svg>
+          </div>
+          <div class="sidebar-label truncate">
+            <span class="font-display font-bold text-base tracking-tight block leading-none">StudentPulse <span class="text-indigo-500">AI</span></span>
+            <span class="text-[10px] text-slate-500 dark:text-slate-400 font-medium">Readiness Suite</span>
+          </div>
+        </div>
+        <button onclick="toggleSidebar()" title="Collapse Sidebar" class="p-1.5 rounded-lg text-slate-400 hover:text-slate-700 dark:hover:text-white hover:bg-slate-100 dark:hover:bg-slate-800">
+          <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path d="M11 19l-7-7 7-7m8 14l-7-7 7-7"/></svg>
+        </button>
+      </div>
+
+      <nav class="flex-1 p-3 space-y-1 overflow-y-auto" id="sidebarNav">
+        <button data-view="dashboard" onclick="switchView('dashboard')" class="nav-btn w-full flex items-center justify-between px-3 py-2.5 rounded-xl text-xs font-semibold transition">
+          <span class="flex items-center gap-3">
+            <svg class="w-4 h-4 shrink-0" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><rect x="3" y="3" width="7" height="7" rx="1"/><rect x="14" y="3" width="7" height="7" rx="1"/><rect x="14" y="14" width="7" height="7" rx="1"/><rect x="3" y="14" width="7" height="7" rx="1"/></svg>
+            <span class="sidebar-label">Command Center</span>
+          </span>
+        </button>
+        <div class="pt-2 pb-1 px-3 text-[10px] font-bold uppercase tracking-wider text-slate-400 sidebar-label">5-Stage Workflow</div>
+        <button data-view="evidence" onclick="switchView('evidence')" class="nav-btn w-full flex items-center justify-between px-3 py-2.5 rounded-xl text-xs font-semibold transition">
+          <span class="flex items-center gap-3">
+            <svg class="w-4 h-4 shrink-0" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/></svg>
+            <span class="sidebar-label">1. Evidence Hub</span>
+          </span>
+          <span id="badgeEvidence" class="sidebar-label px-1.5 py-0.5 text-[10px] font-mono rounded-md bg-indigo-500/15 text-indigo-500">2</span>
+        </button>
+        <button data-view="skills" onclick="switchView('skills')" class="nav-btn w-full flex items-center justify-between px-3 py-2.5 rounded-xl text-xs font-semibold transition">
+          <span class="flex items-center gap-3">
+            <svg class="w-4 h-4 shrink-0" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path d="M12 2a10 10 0 1 0 10 10H12V2z"/><path d="M21.18 8.02A10 10 0 0 0 15.98 2.82"/></svg>
+            <span class="sidebar-label">2. AI Skill Matrix</span>
+          </span>
+          <span id="badgeSkills" class="sidebar-label px-1.5 py-0.5 text-[10px] font-mono rounded-md bg-emerald-500/15 text-emerald-500">4</span>
+        </button>
+        <button data-view="actions" onclick="switchView('actions')" class="nav-btn w-full flex items-center justify-between px-3 py-2.5 rounded-xl text-xs font-semibold transition">
+          <span class="flex items-center gap-3">
+            <svg class="w-4 h-4 shrink-0" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><polyline points="9 11 12 14 22 4"/><path d="M21 12v7a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11"/></svg>
+            <span class="sidebar-label">3. Action Roadmap</span>
+          </span>
+          <span id="badgeActions" class="sidebar-label px-1.5 py-0.5 text-[10px] font-mono rounded-md bg-amber-500/15 text-amber-500">2</span>
+        </button>
+        <button data-view="interview" onclick="switchView('interview')" class="nav-btn w-full flex items-center justify-between px-3 py-2.5 rounded-xl text-xs font-semibold transition">
+          <span class="flex items-center gap-3">
+            <svg class="w-4 h-4 shrink-0" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/></svg>
+            <span class="sidebar-label">4. Interview Studio</span>
+          </span>
+        </button>
+        <button data-view="skill_lab" onclick="switchView('skill_lab')" class="nav-btn w-full flex items-center justify-between px-3 py-2.5 rounded-xl text-xs font-semibold transition">
+          <span class="flex items-center gap-3">
+            <svg class="w-4 h-4 shrink-0" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path d="M12 2L2 7l10 5 10-5-10-5z"/><path d="M2 17l10 5 10-5"/><path d="M2 12l10 5 10-5"/></svg>
+            <span class="sidebar-label">Skill Mastery Lab</span>
+          </span>
+          <span class="sidebar-label px-1.5 py-0.5 text-[10px] font-mono rounded-md bg-emerald-500/15 text-emerald-400">LAB</span>
+        </button>
+        <button data-view="readiness" onclick="switchView('readiness')" class="nav-btn w-full flex items-center justify-between px-3 py-2.5 rounded-xl text-xs font-semibold transition">
+          <span class="flex items-center gap-3">
+            <svg class="w-4 h-4 shrink-0" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><polyline points="22 12 18 12 15 21 9 3 6 12 2 12"/></svg>
+            <span class="sidebar-label">5. Readiness Pulse</span>
+          </span>
+          <span id="badgeReadiness" class="sidebar-label px-1.5 py-0.5 text-[10px] font-mono rounded-md bg-violet-500/15 text-violet-400">68%</span>
+        </button>
+        <button data-view="opportunities" onclick="switchView('opportunities')" class="nav-btn w-full flex items-center justify-between px-3 py-2.5 rounded-xl text-xs font-semibold transition">
+          <span class="flex items-center gap-3">
+            <svg class="w-4 h-4 shrink-0" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path d="M21 10c0 7-9 13-9 13s-9-6-9-13a9 9 0 0 1 18 0z"/><circle cx="12" cy="10" r="3"/></svg>
+            <span class="sidebar-label">Nearby Jobs</span>
+          </span>
+          <span id="badgeJobs" class="sidebar-label px-1.5 py-0.5 text-[10px] font-mono rounded-md bg-emerald-500/15 text-emerald-400">6</span>
+        </button>
+        <button data-view="profile" onclick="switchView('profile')" class="nav-btn w-full flex items-center justify-between px-3 py-2.5 rounded-xl text-xs font-semibold transition">
+          <span class="flex items-center gap-3">
+            <svg class="w-4 h-4 shrink-0" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"/><circle cx="12" cy="7" r="4"/></svg>
+            <span class="sidebar-label">Student Profile</span>
+          </span>
+          <span id="badgeCerts" class="sidebar-label px-1.5 py-0.5 text-[10px] font-mono rounded-md bg-indigo-500/15 text-indigo-400">1</span>
+        </button>
+        <div class="pt-2 pb-1 px-3 text-[10px] font-bold uppercase tracking-wider text-slate-400 sidebar-label">System &amp; Team</div>
+        <button data-view="architecture" onclick="switchView('architecture')" class="nav-btn w-full flex items-center justify-between px-3 py-2.5 rounded-xl text-xs font-semibold transition">
+          <span class="flex items-center gap-3">
+            <svg class="w-4 h-4 shrink-0" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><polygon points="12 2 2 7 12 12 22 7 12 2"/><polyline points="2 17 12 22 22 17"/><polyline points="2 12 12 17 22 12"/></svg>
+            <span class="sidebar-label">Team &amp; Architecture</span>
+          </span>
+        </button>
+      </nav>
+
+      <div class="p-3 border-t border-slate-200/80 dark:border-slate-800/80 space-y-2">
+        <div class="px-3 py-2 rounded-xl bg-indigo-500/10 border border-indigo-500/20 sidebar-label">
+          <p class="text-[10px] font-bold uppercase tracking-wider text-indigo-500">Developed by Chatur AI</p>
+          <p class="text-[11px] text-slate-500 dark:text-slate-400 truncate">KIET University • MCA</p>
+        </div>
+        <button onclick="switchView('profile')" class="w-full flex items-center justify-center gap-2 px-3 py-2 rounded-xl text-xs font-semibold text-indigo-500 hover:bg-indigo-500/10 transition">
+          <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"/><circle cx="12" cy="7" r="4"/></svg>
+          <span class="sidebar-label">Profile &amp; Certs</span>
+        </button>
+        <button onclick="logoutUser()" class="w-full flex items-center justify-center gap-2 px-3 py-2 rounded-xl text-xs font-semibold text-rose-500 hover:bg-rose-500/10 transition">
+          <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4"/><polyline points="16 17 21 12 16 7"/><line x1="21" y1="12" x2="9" y2="12"/></svg>
+          <span class="sidebar-label">Sign Out</span>
+        </button>
+      </div>
+    </aside>
+
+    <div class="flex-1 flex flex-col min-w-0 pb-20 lg:pb-0">
+      <header class="h-16 px-4 sm:px-6 border-b border-slate-200/80 dark:border-slate-800/80 bg-white/75 dark:bg-[#0B101D]/80 backdrop-blur-xl flex items-center justify-between gap-3 sticky top-0 z-30">
+        <div class="flex items-center gap-3 min-w-0">
+          <div class="lg:hidden w-8 h-8 rounded-lg bg-gradient-to-br from-indigo-600 to-violet-600 flex items-center justify-center shrink-0">
+            <svg class="w-4 h-4 text-white" viewBox="0 0 48 48" fill="none"><path d="M24 4L41 14V34L24 44L7 34V14L24 4Z" stroke="currentColor" stroke-width="3.2"/></svg>
+          </div>
+          <div class="min-w-0">
+            <h1 id="headerViewTitle" class="font-display font-bold text-base sm:text-lg truncate">Command Center</h1>
+            <p class="text-[11px] text-slate-500 dark:text-slate-400 hidden sm:block truncate">Formative Career Readiness &amp; Verified Skill Evidence</p>
+          </div>
+        </div>
+
+        <div class="flex items-center gap-2 sm:gap-3">
+          <select id="targetRoleSelect" onchange="changeTargetRole(this.value)" class="px-2.5 py-1.5 rounded-xl text-xs font-semibold bg-slate-100 dark:bg-slate-900 border border-slate-200 dark:border-slate-800 focus:outline-none focus:border-indigo-500">
+            <option value="python_ai">Role: Python &amp; AI Developer</option>
+            <option value="data_analyst">Role: Data Analyst</option>
+            <option value="fullstack">Role: Full-Stack Developer</option>
+          </select>
+
+          <button id="engineModeBtn" onclick="toggleEngineMode()" title="Switch between Gemini 3 AI and Python Deterministic Rule Fallback" class="hidden sm:flex items-center gap-1.5 px-3 py-1.5 rounded-xl text-xs font-semibold bg-emerald-500/10 text-emerald-600 dark:text-emerald-400 border border-emerald-500/30 hover:bg-emerald-500/20 transition">
+            <span class="w-2 h-2 rounded-full bg-emerald-500 animate-pulse"></span>
+            <span id="engineModeLabel">Gemini 3 + Rule Guard</span>
+          </button>
+
+          <button onclick="toggleApiDrawer()" class="px-2.5 py-1.5 rounded-xl text-xs font-mono font-semibold bg-slate-100 dark:bg-slate-900 border border-slate-200 dark:border-slate-800 hover:border-indigo-500 transition flex items-center gap-1.5">
+            <span class="w-2 h-2 rounded-full bg-indigo-500"></span>
+            <span class="hidden md:inline">FastAPI</span>
+            <span id="apiLogCount" class="px-1.5 py-0.2 rounded bg-indigo-500/15 text-indigo-500">4</span>
+          </button>
+
+          <button onclick="toggleTheme()" aria-label="Toggle theme" class="p-2 rounded-xl bg-slate-100 dark:bg-slate-900 border border-slate-200 dark:border-slate-800 hover:border-indigo-500 transition">
+            <svg class="w-4 h-4 hidden dark:block text-amber-400" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><circle cx="12" cy="12" r="4"/><path d="M12 2v2m0 16v2M4.93 4.93l1.41 1.41m11.32 11.32l1.41 1.41M2 12h2m16 0h2M6.34 17.66l-1.41 1.41M19.07 4.93l-1.41 1.41"/></svg>
+            <svg class="w-4 h-4 block dark:hidden text-slate-700" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path d="M12 3a6 6 0 0 0 9 9 9 9 0 1 1-9-9Z"/></svg>
+          </button>
+
+          <div onclick="switchView('profile')" title="Open Student Profile, LinkedIn, GitHub & Certificates" class="hidden md:flex items-center gap-2 pl-2 border-l border-slate-200 dark:border-slate-800 cursor-pointer hover:opacity-85 transition">
+            <div class="w-8 h-8 rounded-full bg-gradient-to-tr from-indigo-500 to-emerald-500 text-white font-bold text-xs flex items-center justify-center" id="userAvatarInitials">PP</div>
+            <div class="text-left">
+              <p id="userDisplayName" class="text-xs font-bold leading-none">Pranjal Prakhar</p>
+              <p id="userDisplayRoll" class="text-[10px] text-slate-500 dark:text-slate-400 mt-0.5">2628MCA0136</p>
+            </div>
+          </div>
+        </div>
+      </header>
+
+      <main id="workspaceViewport" class="flex-1 p-3 sm:p-5 lg:p-6 pb-24 lg:pb-6 max-w-7xl w-full mx-auto space-y-4 sm:space-y-6"></main>
+
+      <footer class="px-6 py-4 border-t border-slate-200/70 dark:border-slate-800/70 text-center sm:flex sm:items-center sm:justify-between text-xs text-slate-500 dark:text-slate-400">
+        <span>StudentPulse AI • Formative Career Readiness Intelligence</span>
+        <span class="font-semibold text-indigo-600 dark:text-indigo-400 block sm:inline mt-1 sm:mt-0">Developed by Chatur AI • KIET University</span>
+      </footer>
+    </div>
+  </div>
+
+  <!-- Mobile Bottom Navigation Bar -->
+  <nav id="mobileBottomNav" class="hidden lg:hidden fixed bottom-0 inset-x-0 z-40 bg-white/95 dark:bg-[#0B101D]/95 backdrop-blur-xl border-t border-slate-200 dark:border-slate-800 px-2 py-1.5 grid grid-cols-6 gap-1">
+    <button data-view="dashboard" onclick="switchView('dashboard')" class="mob-btn flex flex-col items-center py-1 rounded-lg text-[10px] font-semibold">
+      <svg class="w-4 h-4 mb-0.5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><rect x="3" y="3" width="7" height="7"/><rect x="14" y="3" width="7" height="7"/><rect x="14" y="14" width="7" height="7"/><rect x="3" y="14" width="7" height="7"/></svg>
+      Home
+    </button>
+    <button data-view="evidence" onclick="switchView('evidence')" class="mob-btn flex flex-col items-center py-1 rounded-lg text-[10px] font-semibold">
+      <svg class="w-4 h-4 mb-0.5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/></svg>
+      Evidence
+    </button>
+    <button data-view="skills" onclick="switchView('skills')" class="mob-btn flex flex-col items-center py-1 rounded-lg text-[10px] font-semibold">
+      <svg class="w-4 h-4 mb-0.5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path d="M12 2a10 10 0 1 0 10 10H12V2z"/></svg>
+      Skills
+    </button>
+    <button data-view="actions" onclick="switchView('actions')" class="mob-btn flex flex-col items-center py-1 rounded-lg text-[10px] font-semibold">
+      <svg class="w-4 h-4 mb-0.5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><polyline points="9 11 12 14 22 4"/></svg>
+      Actions
+    </button>
+    <button data-view="interview" onclick="switchView('interview')" class="mob-btn flex flex-col items-center py-1 rounded-lg text-[10px] font-semibold">
+      <svg class="w-4 h-4 mb-0.5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/></svg>
+      Prep
+    </button>
+    <button data-view="skill_lab" onclick="switchView('skill_lab')" class="mob-btn flex flex-col items-center py-1 rounded-lg text-[10px] font-semibold">
+      <svg class="w-4 h-4 mb-0.5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path d="M12 2L2 7l10 5 10-5-10-5z"/><path d="M2 17l10 5 10-5"/><path d="M2 12l10 5 10-5"/></svg>
+      Lab
+    </button>
+  </nav>
+
+  <!-- 4. FLOATING PULSEBOT AI ADVANCED MENTOR CHATBOT -->
+  <div id="chatbotContainer" class="hidden fixed bottom-20 lg:bottom-6 right-4 sm:right-6 z-50">
+    <div id="chatWindow" class="hidden mb-3 w-[calc(100vw-2rem)] sm:w-[400px] max-w-[680px] rounded-2xl bg-white dark:bg-[#0E1526] border border-slate-200 dark:border-slate-800 shadow-2xl overflow-hidden flex flex-col transition-all duration-200">
+      <div class="px-4 py-3 bg-gradient-to-r from-indigo-600 to-violet-600 text-white flex items-center justify-between gap-2">
+        <div class="flex items-center gap-2.5 min-w-0">
+          <div class="w-7 h-7 shrink-0 rounded-lg bg-white/15 flex items-center justify-center">
+            <svg class="w-4 h-4" viewBox="0 0 48 48" fill="none"><path d="M24 4L41 14V34L24 44L7 34V14L24 4Z" stroke="currentColor" stroke-width="3.2"/><path d="M13 25H19L22.5 17L26.5 31L30 23H35" stroke="#34D399" stroke-width="3.2"/></svg>
+          </div>
+          <div class="min-w-0">
+            <h4 class="font-display font-bold text-xs truncate">PulseBot AI Pro</h4>
+            <p id="chatStatusSub" class="text-[10px] text-indigo-100 truncate">Grounded Coach • Quizzes • What-If Simulator</p>
+          </div>
+        </div>
+        <div class="flex items-center gap-1 shrink-0">
+          <button type="button" onclick="copyChatTranscript()" title="Copy conversation" class="p-1.5 rounded-lg hover:bg-white/15 transition">
+            <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><rect x="9" y="9" width="13" height="13" rx="2" ry="2"/><path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"/></svg>
+          </button>
+          <button type="button" onclick="toggleChatExpand()" title="Expand / Shrink" class="p-1.5 rounded-lg hover:bg-white/15 transition">
+            <svg id="chatExpandIcon" class="w-3.5 h-3.5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><polyline points="15 3 21 3 21 9"/><polyline points="9 21 3 21 3 15"/><line x1="21" y1="3" x2="14" y2="10"/><line x1="3" y1="21" x2="10" y2="14"/></svg>
+          </button>
+          <button type="button" onclick="clearChatHistory()" title="Clear chat" class="p-1.5 rounded-lg hover:bg-white/15 transition">
+            <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><polyline points="3 6 5 6 21 6"/><path d="M19 6l-1 14a2 2 0 0 1-2 2H8a2 2 0 0 1-2-2L5 6"/><path d="M10 11v6"/><path d="M14 11v6"/></svg>
+          </button>
+          <button type="button" onclick="toggleChat()" title="Close" class="p-1.5 rounded-lg hover:bg-white/15 transition">
+            <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg>
+          </button>
+        </div>
+      </div>
+
+      <div id="chatMessages" class="p-3.5 h-80 overflow-y-auto space-y-3 text-xs bg-slate-50/70 dark:bg-[#090E1A]"></div>
+
+      <div id="chatQuickChips" class="px-3 py-2 border-t border-slate-200/80 dark:border-slate-800 flex gap-1.5 overflow-x-auto bg-white dark:bg-[#0E1526]"></div>
+
+      <form onsubmit="handleChatSubmit(event)" class="p-2.5 border-t border-slate-200 dark:border-slate-800 flex gap-1.5 items-center bg-white dark:bg-[#0E1526]">
+        <button id="chatMicBtn" type="button" onclick="toggleChatVoice()" title="Voice input" class="p-2 rounded-xl bg-slate-100 dark:bg-slate-900 border border-slate-200 dark:border-slate-800 text-slate-600 dark:text-slate-300 hover:border-indigo-500 transition">
+          <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path d="M12 1a3 3 0 0 0-3 3v8a3 3 0 0 0 6 0V4a3 3 0 0 0-3-3z"/><path d="M19 10v2a7 7 0 0 1-14 0v-2"/><line x1="12" y1="19" x2="12" y2="23"/><line x1="8" y1="23" x2="16" y2="23"/></svg>
+        </button>
+        <input id="chatInput" type="text" placeholder="Ask gaps, what-if score, quiz me, or 7-day plan..." class="flex-1 px-3 py-2 rounded-xl text-xs bg-slate-100 dark:bg-slate-900 border border-slate-200 dark:border-slate-800 focus:outline-none focus:border-indigo-500" />
+        <button id="chatSendBtn" type="submit" class="px-3 py-2 rounded-xl bg-indigo-600 hover:bg-indigo-500 disabled:opacity-50 disabled:cursor-not-allowed text-white text-xs font-semibold transition">Send</button>
+      </form>
+    </div>
+
+    <button onclick="toggleChat()" aria-label="Open PulseBot AI" class="ml-auto flex items-center gap-1.5 sm:gap-2 px-3 py-2.5 sm:px-4 sm:py-3 rounded-full sm:rounded-2xl bg-gradient-to-r from-indigo-600 to-violet-600 hover:from-indigo-500 hover:to-violet-500 text-white shadow-xl shadow-indigo-500/30 font-semibold text-xs transition transform hover:scale-105">
+      <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24"><path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/></svg>
+      <span class="hidden sm:inline">PulseBot AI</span>
+      <span class="sm:hidden text-[11px]">AI</span>
+    </button>
+  </div>
+
+  <!-- 5. PYTHON FASTAPI LIVE INSPECTOR DRAWER -->
+  <div id="apiDrawer" class="hidden fixed inset-0 z-50 bg-slate-950/60 backdrop-blur-sm flex justify-end">
+    <div class="w-full max-w-lg bg-white dark:bg-[#0B101D] border-l border-slate-200 dark:border-slate-800 h-full flex flex-col shadow-2xl">
+      <div class="px-5 py-4 border-b border-slate-200 dark:border-slate-800 flex items-center justify-between">
+        <div>
+          <h3 class="font-display font-bold text-sm">Python FastAPI Backend Inspector</h3>
+          <p class="text-[11px] text-slate-500">Live REST Endpoint Telemetry &amp; Local Server Toggle</p>
+        </div>
+        <button onclick="toggleApiDrawer()" class="p-1.5 rounded-lg hover:bg-slate-100 dark:hover:bg-slate-800">
+          <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg>
+        </button>
+      </div>
+      <div class="p-4 bg-slate-50 dark:bg-slate-900/60 border-b border-slate-200 dark:border-slate-800 flex items-center justify-between text-xs">
+        <span>Backend Target: <code id="backendTargetText" class="font-mono text-indigo-500">Built-In FastAPI Emulator</code></span>
+        <button onclick="toggleLocalBackend()" class="px-2.5 py-1 rounded-lg bg-indigo-600 text-white font-semibold text-[11px]">Switch 127.0.0.1:8000</button>
+      </div>
+      <div id="apiLogsList" class="flex-1 p-4 overflow-y-auto space-y-2.5 font-mono text-[11px]"></div>
+    </div>
+  </div>
+
+  <!-- Toast Notification -->
+  <div id="toastBox" class="fixed top-20 right-4 z-[60] hidden max-w-sm px-4 py-3 rounded-xl bg-slate-900 text-white border border-indigo-500/40 shadow-2xl text-xs font-medium"></div>
+
+  <script src="js/script.js" defer></script>
+
+  <!-- 6. CTRL+K QUICK JUMP COMMAND PALETTE -->
+  <div id="cmdPaletteModal" onclick="if(event.target===this) toggleCommandPalette(false)" class="hidden fixed inset-0 z-[60] bg-slate-950/60 backdrop-blur-sm flex items-start justify-center pt-[12vh] px-4">
+    <div class="w-full max-w-md rounded-2xl bg-white dark:bg-[#0E1526] border border-slate-200 dark:border-slate-800 shadow-2xl overflow-hidden">
+      <div class="px-3.5 py-2.5 border-b border-slate-200 dark:border-slate-800 flex items-center gap-2">
+        <svg class="w-4 h-4 text-slate-400 shrink-0" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><circle cx="11" cy="11" r="8"/><line x1="21" y1="21" x2="16.65" y2="16.65"/></svg>
+        <input id="cmdPaletteInput" type="text" oninput="renderCommandPaletteList(this.value)" placeholder="Jump to view or action... (Esc to close)" class="flex-1 bg-transparent text-xs sm:text-sm focus:outline-none" />
+        <kbd class="px-1.5 py-0.5 rounded bg-slate-100 dark:bg-slate-800 text-[10px] font-mono text-slate-500">ESC</kbd>
+      </div>
+      <div id="cmdPaletteList" class="max-h-72 overflow-y-auto p-2 space-y-1 text-xs"></div>
+    </div>
+  </div>
+</body>
+</html>
+  

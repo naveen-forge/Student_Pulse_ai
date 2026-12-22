@@ -1,0 +1,17 @@
+{
+  "name": "StudentPulse AI \u2014 Career Readiness & Skill Lab",
+  "short_name": "StudentPulse",
+  "description": "Career readiness, Skill Mastery Lab Pro, and grounded PulseBot AI Pro mentor by Team Chatur AI (KIET University).",
+  "start_url": "/",
+  "display": "standalone",
+  "background_color": "#090E1A",
+  "theme_color": "#4F46E5",
+  "icons": [
+    {
+      "src": "data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='16' fill='%234F46E5'/%3E%3Cpath d='M32 10L51 21V43L32 54L13 43V21L32 10Z' fill='none' stroke='%23FFFFFF' stroke-width='4'/%3E%3Cpath d='M19 33H26L30 23L35 41L39 30H45' fill='none' stroke='%2334D399' stroke-width='4' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E",
+      "sizes": "any",
+      "type": "image/svg+xml",
+      "purpose": "any maskable"
+    }
+  ]
+}

@@ -1,0 +1,18 @@
+# Secrets
+.env
+.env.local
+.env.*.local
+
+# Node
+node_modules/
+npm-debug.log*
+
+# Python
+.venv/
+__pycache__/
+*.py[cod]
+backend/*.db
+
+# OS / Editor
+.DS_Store
+Thumbs.db
