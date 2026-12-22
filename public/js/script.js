@@ -130,6 +130,50 @@ const CAREER_ROLES = {
   }
 };
 
+// Common phrases students use in evidence submissions, in addition to the
+// technical keywords in APPROVED_SKILLS.
+const SKILL_ALIASES = {
+  "Python Programming": ["python project", "automation", "scripting", "backend development"],
+  "SQL & Databases": ["data base", "data modelling", "data modeling", "table", "tables"],
+  "Data Structures & Algorithms": ["leetcode", "problem solving", "dynamic programming"],
+  "AI & Machine Learning": ["artificial intelligence", "deep learning", "neural network", "data science"],
+  "REST APIs & Backend": ["restful", "web service", "server side", "server-side", "microservice"],
+  "Web Frontend (HTML/CSS/JS)": ["web page", "website", "user interface", "landing page"],
+  "Git & Version Control": ["repository", "repositories", "versioning"],
+  "Technical Documentation": ["project report", "technical report", "case study"]
+};
+
+function inferSkillsFromEvidence(title, description) {
+  const text = `${title || ""} ${description || ""}`.toLowerCase();
+  return Object.entries(APPROVED_SKILLS).flatMap(([skillName, keywords]) => {
+    const allTerms = [...keywords, ...(SKILL_ALIASES[skillName] || [])];
+    const hits = [...new Set(allTerms.filter(term => text.includes(term)))];
+    return hits.length ? [{ skillName, hits }] : [];
+  });
+}
+
+function synchronizeEvidenceMappings() {
+  let added = 0;
+  state.evidence.forEach(ev => {
+    inferSkillsFromEvidence(ev.title, ev.description).forEach(({ skillName, hits }) => {
+      const exists = state.mappings.some(m => m.evidenceId === ev.id && m.skillName === skillName);
+      if (exists) return;
+      state.mappings.unshift({
+        id: `MAP-${Date.now()}-${added++}`,
+        skillName,
+        evidenceId: ev.id,
+        basis: `Matched (${hits.slice(0, 3).join(", ")}) in '${ev.title}'`,
+        source: "Evidence Rule Engine",
+        status: (hits.length >= 2 || ev.type === "Certification") ? "verified" : "suggested"
+      });
+      state.actions.forEach(action => {
+        if (action.skillName === skillName && action.status !== "Completed") action.status = "Completed";
+      });
+    });
+  });
+  return added;
+}
+
 const state = {
   user: null,
   currentView: "dashboard",
@@ -140,6 +184,7 @@ const state = {
   selectedEvidenceId: "EV-102",
   selectedFocusSkill: "REST APIs & Backend",
   interviewEval: null,
+  interviewQuestionIndex: Date.now(),
   activeArchTier: 2,
   skillLab: {
     selectedSkill: "Data Structures & Algorithms",
@@ -303,6 +348,73 @@ const state = {
     { method: "GET", path: "/api/readiness", status: 200, latency: "18ms", note: "Computed formative score: 68%" }
   ]
 };
+
+// Workspace records are scoped to the signed-in account. Authentication in this
+// demo is browser-based, so this keeps one local account from seeing another
+// account's evidence while a server-side database is not configured.
+const USER_WORKSPACE_STORAGE_PREFIX = "sp_user_workspace_v1:";
+const DEMO_USER_EMAIL = "pranjal.2628mca0136@kiet.edu";
+const USER_WORKSPACE_FIELDS = [
+  "targetRole", "selectedEvidenceId", "selectedFocusSkill", "skillLab",
+  "evidence", "mappings", "actions", "history", "profile", "certificates"
+];
+
+function cloneWorkspace(value) {
+  return JSON.parse(JSON.stringify(value));
+}
+
+const DEMO_WORKSPACE = Object.fromEntries(
+  USER_WORKSPACE_FIELDS.map(key => [key, cloneWorkspace(state[key])])
+);
+
+function workspaceStorageKey(user) {
+  return `${USER_WORKSPACE_STORAGE_PREFIX}${encodeURIComponent(String(user?.email || "").toLowerCase())}`;
+}
+
+function createDefaultWorkspace(user) {
+  // Keep the seeded records for the advertised one-click demo only. New
+  // accounts start with their own empty evidence and skill records.
+  if (String(user?.email || "").toLowerCase() === DEMO_USER_EMAIL) return cloneWorkspace(DEMO_WORKSPACE);
+
+  const workspace = cloneWorkspace(DEMO_WORKSPACE);
+  workspace.evidence = [];
+  workspace.mappings = [];
+  workspace.history = [];
+  workspace.certificates = [];
+  workspace.selectedEvidenceId = "";
+  workspace.profile = {
+    bio: "Add a short bio to your StudentPulse profile.",
+    linkedin: "",
+    github: "",
+    portfolio: ""
+  };
+  return workspace;
+}
+
+function saveUserWorkspace() {
+  if (!state.user?.email) return;
+  try {
+    const workspace = Object.fromEntries(
+      USER_WORKSPACE_FIELDS.map(key => [key, state[key]])
+    );
+    localStorage.setItem(workspaceStorageKey(state.user), JSON.stringify(workspace));
+  } catch (_e) {}
+}
+
+function loadUserWorkspace(user) {
+  let workspace = null;
+  try {
+    const raw = localStorage.getItem(workspaceStorageKey(user));
+    workspace = raw ? JSON.parse(raw) : null;
+  } catch (_e) {}
+  if (!workspace || typeof workspace !== "object") workspace = createDefaultWorkspace(user);
+
+  USER_WORKSPACE_FIELDS.forEach(key => {
+    if (workspace[key] !== undefined) state[key] = cloneWorkspace(workspace[key]);
+  });
+  synchronizeActionRoadmap();
+  saveUserWorkspace();
+}
 
 function escapeHtml(str) {
   return String(str == null ? "" : str)
@@ -483,6 +595,7 @@ function enterQuickDemo() {
 
 function launchWorkspace(userObj) {
   state.user = userObj;
+  loadUserWorkspace(userObj);
   document.getElementById("authGateway").classList.add("hidden");
   document.getElementById("userDisplayName").textContent = userObj.name;
   const rollEl = document.getElementById("userDisplayRoll");
@@ -591,6 +704,55 @@ function computeMetrics() {
   return { total, evScore, skillScore, actScore, required, verifiedSet, activeSet, gaps };
 }
 
+const ACTION_GUIDANCE = {
+  "Python Programming": "build and test a Python feature",
+  "SQL & Databases": "design a schema and write CRUD queries",
+  "Data Structures & Algorithms": "solve and explain core DSA problems",
+  "AI & Machine Learning": "build and evaluate a small ML prototype",
+  "REST APIs & Backend": "create and document REST API endpoints",
+  "Web Frontend (HTML/CSS/JS)": "build a responsive interface",
+  "Git & Version Control": "publish a documented Git workflow",
+  "Technical Documentation": "write project architecture documentation"
+};
+
+function synchronizeActionRoadmap() {
+  const role = CAREER_ROLES[state.targetRole];
+  if (!role) return false;
+  const previous = new Map(state.actions.map(action => [action.id, action]));
+  // Discard legacy seeded plans and regenerate automatic plans from evidence.
+  const manualActions = state.actions.filter(action =>
+    !action.generated && !["ACT-1", "ACT-2"].includes(action.id)
+  );
+  const generatedActions = role.skills.flatMap(skillName => {
+    const related = state.mappings.filter(mapping =>
+      mapping.skillName === skillName && mapping.status !== "rejected"
+    );
+    if (related.some(mapping => mapping.status === "verified")) return [];
+
+    const actionId = `AUTO-${skillName.replace(/[^a-z0-9]+/gi, "-").replace(/^-|-$/g, "").toUpperCase()}`;
+    const existing = previous.get(actionId);
+    const suggested = related[0];
+    const evidence = suggested && state.evidence.find(item => item.id === suggested.evidenceId);
+    return [{
+      id: actionId,
+      skillName,
+      generated: true,
+      title: evidence
+        ? `Verify ${skillName} in “${evidence.title}”`
+        : `Add evidence: ${ACTION_GUIDANCE[skillName] || `develop ${skillName}`}`,
+      priority: evidence ? "Medium" : "High",
+      status: existing?.status || (evidence ? "In Progress" : "Pending"),
+      reason: evidence
+        ? `Suggested from your evidence ${evidence.id}; add proof or verify the skill mapping.`
+        : `No evidence currently demonstrates this required role skill.`
+    }];
+  });
+  const nextActions = [...generatedActions, ...manualActions];
+  const changed = JSON.stringify(state.actions) !== JSON.stringify(nextActions);
+  state.actions = nextActions;
+  return changed;
+}
+
 function updateBadges() {
   const m = computeMetrics();
   const badgeEv = document.getElementById("badgeEvidence");
@@ -607,9 +769,11 @@ function updateBadges() {
 
 function changeTargetRole(roleKey) {
   state.targetRole = roleKey;
+  synchronizeActionRoadmap();
   const m = computeMetrics();
   state.history.push({ label: "Now", score: m.total });
   if (state.history.length > 6) state.history.shift();
+  saveUserWorkspace();
   logApi("GET", `/api/readiness?role=${roleKey}`, 200, `Recalculated readiness: ${m.total}%`);
   updateBadges();
   renderCurrentView();
@@ -727,6 +891,13 @@ function renderEvidenceView() {
           </select>
         </div>
         <div>
+          <label class="block text-xs font-semibold mb-1">Relevant Career Role</label>
+          <select id="evRoleInput" class="w-full px-3 py-2 rounded-xl text-xs bg-slate-50 dark:bg-slate-900 border border-slate-200 dark:border-slate-800">
+            <option value="all">All Career Roles</option>
+            ${Object.entries(CAREER_ROLES).map(([roleKey, role]) => `<option value="${escapeHtml(roleKey)}" ${state.targetRole === roleKey ? "selected" : ""}>${escapeHtml(role.label)}</option>`).join("")}
+          </select>
+        </div>
+        <div>
           <label class="block text-xs font-semibold mb-1">Title</label>
           <input id="evTitleInput" type="text" required minlength="4" placeholder="e.g., Data Structures & Graph Visualizer in Python" class="w-full px-3 py-2 rounded-xl text-xs bg-slate-50 dark:bg-slate-900 border border-slate-200 dark:border-slate-800" />
         </div>
@@ -765,6 +936,7 @@ function renderEvidenceView() {
                   <span class="px-2 py-0.5 rounded text-[10px] font-semibold bg-emerald-500/15 text-emerald-500">${mappedCount} skill(s) mapped</span>
                 </div>
                 <h4 class="font-bold text-sm mt-1">${escapeHtml(ev.title)}</h4>
+                ${ev.role ? `<p class="text-[10px] font-semibold text-violet-500 mt-1">Role: ${escapeHtml(ev.role === "all" ? "All Career Roles" : (CAREER_ROLES[ev.role]?.label || ev.role))}</p>` : ""}
                 <p class="text-xs text-slate-600 dark:text-slate-300 mt-1">${escapeHtml(ev.description)}</p>
                 <div class="flex flex-wrap items-center justify-between gap-2 mt-2">
                   <p class="text-[11px] text-slate-400">Date: ${escapeHtml(ev.date)}</p>
@@ -782,6 +954,7 @@ function renderEvidenceView() {
 function handleAddEvidence(e) {
   e.preventDefault();
   const type = document.getElementById("evTypeInput").value;
+  const role = document.getElementById("evRoleInput")?.value || "all";
   const title = document.getElementById("evTitleInput").value.trim();
   const date = document.getElementById("evDateInput").value;
   const description = document.getElementById("evDescInput").value.trim();
@@ -794,34 +967,15 @@ function handleAddEvidence(e) {
   if (!title || !description) return;
 
   const evId = `EV-${101 + state.evidence.length}`;
-  state.evidence.unshift({ id: evId, type, title, date, description, proofUrl });
-
-  const combined = `${title} ${description}`.toLowerCase();
-  let addedMappings = 0;
-  Object.entries(APPROVED_SKILLS).forEach(([skillName, keywords]) => {
-    const hits = keywords.filter(kw => combined.includes(kw));
-    if (hits.length > 0) {
-      const status = (hits.length >= 2 || type === "Certification") ? "verified" : "suggested";
-      state.mappings.unshift({
-        id: `MAP-${Date.now()}-${addedMappings++}`,
-        skillName,
-        evidenceId: evId,
-        basis: `Matched (${hits.slice(0, 3).join(", ")}) in '${title}'`,
-        source: state.useGeminiEngine ? "Gemini 3 + Rule Guard" : "Python Rule Engine",
-        status
-      });
-      state.actions.forEach(act => {
-        if (act.skillName === skillName && act.status !== "Completed") {
-          act.status = "Completed";
-        }
-      });
-    }
-  });
+  state.evidence.unshift({ id: evId, type, role, title, date, description, proofUrl });
+  const addedMappings = synchronizeEvidenceMappings();
+  synchronizeActionRoadmap();
 
   state.selectedEvidenceId = evId;
   const m = computeMetrics();
   state.history.push({ label: `Ev ${state.evidence.length}`, score: m.total });
   if (state.history.length > 6) state.history.shift();
+  saveUserWorkspace();
 
   logApi("POST", "/api/evidence", 201, `Saved ${evId} and extracted ${addedMappings} skill(s)`);
   updateBadges();
@@ -830,6 +984,9 @@ function handleAddEvidence(e) {
 }
 
 function renderSkillsView() {
+  // Reconcile records created before this version so the matrix always reflects
+  // the evidence currently stored for the signed-in user.
+  if (synchronizeEvidenceMappings() > 0) saveUserWorkspace();
   const m = computeMetrics();
   return `
     <div class="grid grid-cols-1 lg:grid-cols-12 gap-6">
@@ -887,6 +1044,7 @@ function updateSkillStatus(mapId, newStatus) {
   const target = state.mappings.find(m => m.id === mapId);
   if (!target) return;
   target.status = newStatus;
+  saveUserWorkspace();
   logApi("PATCH", `/api/skills/${mapId}`, 200, `Marked ${target.skillName} as ${newStatus}`);
   updateBadges();
   renderCurrentView();
@@ -894,6 +1052,7 @@ function updateSkillStatus(mapId, newStatus) {
 }
 
 function renderActionsView() {
+  if (synchronizeActionRoadmap()) saveUserWorkspace();
   return `
     <div class="p-6 rounded-2xl bg-white dark:bg-[#0D1322] border border-slate-200/80 dark:border-slate-800 space-y-4">
       <div>
@@ -927,22 +1086,64 @@ function updateActionStatus(actionId, newStatus) {
   const act = state.actions.find(a => a.id === actionId);
   if (!act) return;
   act.status = newStatus;
+  saveUserWorkspace();
   logApi("PATCH", `/api/action-plans/${actionId}`, 200, `Updated ${act.id} to ${newStatus}`);
   updateBadges();
   renderCurrentView();
   showToast(`Action status updated to ${newStatus}.`);
 }
 
+function getInterviewQuestion(roleLabel, focusSkill, evidence, questionIndex = 0) {
+  const artifact = evidence?.title || "your strongest project evidence";
+  const evidenceReference = evidence?.id ? ` Use evidence ${evidence.id} when answering.` : "";
+  const templates = [
+    `For a ${roleLabel} role, explain how you applied ${focusSkill} in “${artifact}”. Describe your implementation, validation, one trade-off or edge case, and the measurable result.`,
+    `Imagine you are reviewing “${artifact}” for a ${roleLabel} interview. What problem did ${focusSkill} solve, why did you choose your approach, and how did you test it?`,
+    `A ${roleLabel} interviewer asks: “Walk me through the most difficult ${focusSkill} decision in ‘${artifact}’.” Explain the alternatives, your decision, and the outcome.`,
+    `Using “${artifact}”, show how your ${focusSkill} work meets the needs of a ${roleLabel} role. Include architecture or workflow, failure handling, and evidence of impact.`
+  ];
+  return `${templates[Math.abs(questionIndex) % templates.length]}${evidenceReference}`;
+}
+
+function answerIncludesAny(answer, terms) {
+  return terms.some(term => answer.includes(String(term).toLowerCase()));
+}
+
+function scoreInterviewAnswer(answer, roleSkills, focusSkill, evidence) {
+  const lower = answer.toLowerCase();
+  const focusTerms = [focusSkill.toLowerCase(), ...(APPROVED_SKILLS[focusSkill] || []), ...(SKILL_ALIASES[focusSkill] || [])];
+  const evidenceTerms = `${evidence?.title || ""} ${evidence?.description || ""}`
+    .toLowerCase().match(/[a-z][a-z0-9+#.-]{3,}/g) || [];
+  const uniqueEvidenceTerms = [...new Set(evidenceTerms)].filter(term =>
+    !["with", "from", "that", "this", "using", "project", "assessment", "student"].includes(term)
+  );
+  const checks = [
+    { label: "role and focus-skill relevance", max: 25, ok: answerIncludesAny(lower, focusTerms) || roleSkills.some(skill => answerIncludesAny(lower, APPROVED_SKILLS[skill] || [])) },
+    { label: "evidence-specific context", max: 20, ok: answerIncludesAny(lower, uniqueEvidenceTerms) },
+    { label: "implementation detail", max: 20, ok: answerIncludesAny(lower, ["implemented", "built", "designed", "created", "architecture", "endpoint", "schema", "algorithm", "component"]) },
+    { label: "validation or testing", max: 15, ok: answerIncludesAny(lower, ["test", "validated", "verified", "debug", "error", "exception", "coverage"]) },
+    { label: "trade-off or edge case", max: 10, ok: answerIncludesAny(lower, ["trade-off", "tradeoff", "edge case", "challenge", "however", "limitation", "fallback"]) },
+    { label: "measurable outcome", max: 10, ok: /\d+\s*(%|ms|sec|second|user|record|request|test|score)/i.test(answer) || answerIncludesAny(lower, ["improved", "reduced", "increased", "result"]) }
+  ];
+  const lengthScore = answer.length >= 100 ? 0 : answer.length >= 55 ? -8 : -18;
+  const score = Math.max(0, Math.min(100, checks.reduce((sum, check) => sum + (check.ok ? check.max : 0), 0) + lengthScore));
+  return { score, checks, missing: checks.filter(check => !check.ok).map(check => check.label) };
+}
+
 function renderInterviewView() {
   const selectedEv = state.evidence.find(e => e.id === state.selectedEvidenceId) || state.evidence[0];
-  const focusSkill = state.selectedFocusSkill || "REST APIs & Backend";
+  const role = CAREER_ROLES[state.targetRole] || CAREER_ROLES.python_ai;
+  const focusSkill = role.skills.includes(state.selectedFocusSkill)
+    ? state.selectedFocusSkill
+    : role.skills.find(skill => state.mappings.some(mapping => mapping.skillName === skill && mapping.status !== "rejected")) || role.skills[0];
+  const promptQuestion = getInterviewQuestion(role.label, focusSkill, selectedEv, state.interviewQuestionIndex);
   return `
     <div class="grid grid-cols-1 lg:grid-cols-12 gap-6">
       <div class="lg:col-span-6 p-6 rounded-2xl bg-white dark:bg-[#0D1322] border border-slate-200/80 dark:border-slate-800 space-y-4">
         <div>
           <span class="px-2.5 py-0.5 rounded-full text-[10px] font-bold uppercase tracking-wider bg-violet-500/15 text-violet-500">Stage 04</span>
           <h3 class="font-display font-bold text-base mt-1">Evidence-Grounded Interview Studio</h3>
-          <p class="text-xs text-slate-500">Practice explaining real decisions from your logged artifacts</p>
+          <p class="text-xs text-slate-500">Role: ${escapeHtml(role.label)} • Questions use your logged evidence</p>
         </div>
         <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
           <div>
@@ -961,7 +1162,7 @@ function renderInterviewView() {
         <div class="p-4 rounded-xl bg-indigo-500/10 border border-indigo-500/25 text-xs space-y-1">
           <p class="font-bold text-indigo-500">Prompt Question</p>
           <p class="text-slate-700 dark:text-slate-200 leading-relaxed">
-            How did you design and validate <strong>${escapeHtml(focusSkill)}</strong> in <strong>${escapeHtml(selectedEv?.title || "your project")}</strong>, and what trade-off or edge case did you handle?
+            ${escapeHtml(promptQuestion)}
           </p>
         </div>
         <form onsubmit="evaluateInterviewAnswer(event)" class="space-y-3">
@@ -976,6 +1177,7 @@ function renderInterviewView() {
           <div class="p-4 rounded-xl bg-slate-50 dark:bg-slate-900/80 border border-slate-200 dark:border-slate-800 space-y-2 text-xs">
             <p class="font-display text-xl font-extrabold text-emerald-500">${state.interviewEval.score}/100</p>
             <p class="text-slate-600 dark:text-slate-300 leading-relaxed">${escapeHtml(state.interviewEval.feedback)}</p>
+            ${state.interviewEval.missing?.length ? `<p class="text-amber-600 dark:text-amber-400">Improve: ${escapeHtml(state.interviewEval.missing.join(", "))}.</p>` : `<p class="text-emerald-600 dark:text-emerald-400">Your response covered every rubric area.</p>`}
           </div>
         ` : `<p class="text-xs text-slate-500">Submit a response on the left to receive structured feedback on technical depth and evidence clarity.</p>`}
       </div>
@@ -986,17 +1188,22 @@ function renderInterviewView() {
 function evaluateInterviewAnswer(e) {
   e.preventDefault();
   const ans = (document.getElementById("interviewAnswerInput")?.value || "").trim();
-  const len = ans.length;
-  const score = Math.min(96, Math.max(58, 55 + Math.min(35, Math.floor(len / 8)) + (/test|api|sql|data|edge|error|metric/i.test(ans) ? 6 : 0)));
+  const evidence = state.evidence.find(item => item.id === state.selectedEvidenceId) || state.evidence[0];
+  const role = CAREER_ROLES[state.targetRole] || CAREER_ROLES.python_ai;
+  const focusSkill = role.skills.includes(state.selectedFocusSkill) ? state.selectedFocusSkill : role.skills[0];
+  const result = scoreInterviewAnswer(ans, role.skills, focusSkill, evidence);
   state.interviewEval = {
-    score,
-    feedback: len >= 90
-      ? "Strong structured answer with clear context. Next, add specific metrics (latency, accuracy, or test coverage) to make your trade-off explanation even sharper."
-      : "Good starting point. Expand your answer with concrete implementation steps, edge cases handled, and measurable outcomes."
+    score: result.score,
+    missing: result.missing,
+    feedback: result.missing.length
+      ? `Rubric score for the ${role.label} question. Your answer has relevant detail, but it needs: ${result.missing.join(", ")}.`
+      : `Strong evidence-grounded response for the ${role.label} role. It addresses the selected skill, implementation, validation, trade-offs, and outcome.`
   };
-  logApi("POST", "/api/interview/evaluate", 200, `Evaluated interview response (${score}/100)`);
+  // Present a different, role-aware question after the current answer is graded.
+  state.interviewQuestionIndex += 1;
+  logApi("POST", "/api/interview/evaluate", 200, `Evaluated interview response (${result.score}/100)`);
   renderCurrentView();
-  showToast(`Interview response scored ${score}/100.`);
+  showToast(`Interview response scored ${result.score}/100.`);
 }
 
 const SKILL_LAB_CURRICULUM = {
@@ -1540,33 +1747,11 @@ const SKILL_LAB_EXTRAS = {
 };
 
 function loadSkillLabState() {
-  try {
-    const raw = localStorage.getItem(LAB_STORAGE_KEY);
-    if (!raw) return;
-    const saved = JSON.parse(raw);
-    if (saved && typeof saved === "object") {
-      Object.assign(state.skillLab, saved);
-    }
-  } catch (_e) {}
+  // Loaded with the rest of the signed-in user's workspace in launchWorkspace.
 }
 
 function saveSkillLabState() {
-  try {
-    localStorage.setItem(LAB_STORAGE_KEY, JSON.stringify({
-      selectedSkill: state.skillLab.selectedSkill,
-      activeTab: state.skillLab.activeTab,
-      completedLessons: state.skillLab.completedLessons,
-      codeDrafts: state.skillLab.codeDrafts,
-      codePassed: state.skillLab.codePassed,
-      flashcardsKnown: state.skillLab.flashcardsKnown,
-      quizAnswers: state.skillLab.quizAnswers,
-      quizSubmitted: state.skillLab.quizSubmitted,
-      projectMilestones: state.skillLab.projectMilestones,
-      completedChallenges: state.skillLab.completedChallenges,
-      proofUrls: state.skillLab.proofUrls,
-      claimedSkills: state.skillLab.claimedSkills
-    }));
-  } catch (_e) {}
+  saveUserWorkspace();
 }
 
 function getLabProgress(skillName) {
@@ -1843,6 +2028,7 @@ function claimSkillMastery(skillName) {
   const m = computeMetrics();
   state.history.push({ label: "Lab", score: m.total });
   if (state.history.length > 6) state.history.shift();
+  saveUserWorkspace();
 
   logApi("POST", "/api/evidence", 201, `Skill Mastery Lab verified ${skillName} (${evId})`);
   updateBadges();
@@ -2333,6 +2519,7 @@ function issueAndSaveCertificate() {
     issuedAt: new Date().toISOString().slice(0, 10)
   };
   state.certificates.unshift(cert);
+  saveUserWorkspace();
   updateBadges();
   downloadCertificateHtml(cert);
   logApi("POST", "/api/certificates", 201, `Issued ${cert.certId} for ${recipient}`);
@@ -2603,6 +2790,7 @@ function saveStudentProfile(e) {
   state.profile.github = document.getElementById("profGithub").value.trim() || state.profile.github;
   state.profile.portfolio = document.getElementById("profPortfolio").value.trim() || state.profile.portfolio;
   state.profile.bio = document.getElementById("profBio").value.trim() || state.profile.bio;
+  saveUserWorkspace();
   logApi("PATCH", "/api/profile", 200, "Updated student LinkedIn, GitHub & bio");
   renderCurrentView();
   showToast("Student profile and links updated!");
