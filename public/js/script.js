@@ -239,7 +239,8 @@ const state = {
     bio: "MCA student at KIET University building Python backends, AI skill intelligence tools, and full-stack web apps.",
     linkedin: "https://www.linkedin.com/in/pranjal-prakhar",
     github: "https://github.com/pranjal-prakhar",
-    portfolio: "https://pranjalprakhar.dev"
+    portfolio: "https://pranjalprakhar.dev",
+    photo: ""
   },
   locationContext: {
     label: "All India (Pan-India + Remote)",
@@ -600,14 +601,27 @@ function launchWorkspace(userObj) {
   document.getElementById("userDisplayName").textContent = userObj.name;
   const rollEl = document.getElementById("userDisplayRoll");
   if (rollEl) rollEl.textContent = userObj.roll || "2628MCA0136";
-  const initials = userObj.name.split(" ").map(p => p[0]).join("").slice(0, 2).toUpperCase();
-  document.getElementById("userAvatarInitials").textContent = initials || "PP";
+  syncUserAvatar();
   document.getElementById("appWorkspace").classList.remove("hidden");
   document.getElementById("mobileBottomNav").classList.remove("hidden");
   document.getElementById("chatbotContainer").classList.remove("hidden");
   updateBadges();
   renderApiLogs();
   switchView("dashboard");
+}
+
+function syncUserAvatar() {
+  const avatar = document.getElementById("userAvatarInitials");
+  if (!avatar) return;
+  const photo = String(state.profile?.photo || "");
+  if (/^data:image\/(png|jpe?g|webp);base64,/i.test(photo)) {
+    avatar.classList.add("overflow-hidden");
+    avatar.innerHTML = `<img src="${escapeHtml(photo)}" alt="Profile photo" class="w-full h-full object-cover" />`;
+    return;
+  }
+  const initials = (state.user?.name || "PP").split(" ").map(p => p[0]).join("").slice(0, 2).toUpperCase();
+  avatar.classList.remove("overflow-hidden");
+  avatar.textContent = initials || "PP";
 }
 
 function logoutUser() {
@@ -2756,11 +2770,15 @@ function renderProfileView() {
   const nameVal = state.user?.name || "Pranjal Prakhar";
   const rollVal = state.user?.roll || "2628MCA0136";
   const emailVal = state.user?.email || "pranjal.2628mca0136@kiet.edu";
+  const profilePhoto = String(state.profile.photo || "");
+  const avatar = /^data:image\/(png|jpe?g|webp);base64,/i.test(profilePhoto)
+    ? `<img src="${escapeHtml(profilePhoto)}" alt="${escapeHtml(nameVal)} profile photo" class="w-full h-full object-cover" />`
+    : escapeHtml(nameVal.split(" ").map(p => p[0]).join("").slice(0, 2).toUpperCase());
   return `
     <div class="grid grid-cols-1 lg:grid-cols-12 gap-6">
       <div class="lg:col-span-5 p-6 rounded-2xl bg-white dark:bg-[#0D1322] border border-slate-200/80 dark:border-slate-800 space-y-5 h-fit">
         <div class="flex items-center gap-4">
-          <div class="w-14 h-14 rounded-2xl bg-gradient-to-br from-indigo-600 to-emerald-500 text-white font-display font-extrabold text-lg flex items-center justify-center shadow-lg">${escapeHtml(nameVal.split(" ").map(p => p[0]).join("").slice(0, 2).toUpperCase())}</div>
+          <div class="w-14 h-14 shrink-0 overflow-hidden rounded-2xl bg-gradient-to-br from-indigo-600 to-emerald-500 text-white font-display font-extrabold text-lg flex items-center justify-center shadow-lg">${avatar}</div>
           <div>
             <h3 class="font-display font-bold text-lg">${escapeHtml(nameVal)}</h3>
             <p class="text-xs font-mono text-indigo-500">${escapeHtml(rollVal)} • KIET University</p>
@@ -2775,6 +2793,11 @@ function renderProfileView() {
         </div>
         <form onsubmit="saveStudentProfile(event)" class="space-y-3 pt-3 border-t border-slate-200 dark:border-slate-800">
           <p class="text-xs font-bold uppercase tracking-wider text-slate-400">Update Profile &amp; Links</p>
+          <div>
+            <label class="block text-xs font-semibold mb-1">Profile Photo</label>
+            <input id="profPhoto" type="file" accept="image/png,image/jpeg,image/webp" onchange="handleProfilePhotoUpload(event)" class="block w-full text-xs text-slate-500 file:mr-3 file:px-3 file:py-1.5 file:rounded-lg file:border-0 file:bg-indigo-500/10 file:text-indigo-600 file:font-semibold" />
+            <div class="mt-1 flex items-center gap-2 text-[10px] text-slate-400"><span>PNG, JPG, or WebP (max 2 MB)</span>${profilePhoto ? '<button type="button" onclick="removeProfilePhoto()" class="text-rose-500 font-semibold">Remove photo</button>' : ''}</div>
+          </div>
           <input id="profLinkedin" type="url" value="${escapeHtml(state.profile.linkedin)}" class="w-full px-3 py-2 rounded-xl text-xs bg-slate-50 dark:bg-slate-900 border border-slate-200 dark:border-slate-800" />
           <input id="profGithub" type="url" value="${escapeHtml(state.profile.github)}" class="w-full px-3 py-2 rounded-xl text-xs bg-slate-50 dark:bg-slate-900 border border-slate-200 dark:border-slate-800" />
           <input id="profPortfolio" type="url" value="${escapeHtml(state.profile.portfolio)}" class="w-full px-3 py-2 rounded-xl text-xs bg-slate-50 dark:bg-slate-900 border border-slate-200 dark:border-slate-800" />
@@ -2806,6 +2829,34 @@ function renderProfileView() {
       </div>
     </div>
   `;
+}
+
+function handleProfilePhotoUpload(event) {
+  const file = event.target.files?.[0];
+  if (!file) return;
+  if (!["image/png", "image/jpeg", "image/webp"].includes(file.type) || file.size > 2 * 1024 * 1024) {
+    event.target.value = "";
+    showToast("Choose a PNG, JPG, or WebP image smaller than 2 MB.");
+    return;
+  }
+  const reader = new FileReader();
+  reader.onload = () => {
+    state.profile.photo = String(reader.result || "");
+    saveUserWorkspace();
+    syncUserAvatar();
+    logApi("PATCH", "/api/profile/photo", 200, "Updated student profile photo in this browser");
+    renderCurrentView();
+    showToast("Profile photo updated!");
+  };
+  reader.readAsDataURL(file);
+}
+
+function removeProfilePhoto() {
+  state.profile.photo = "";
+  saveUserWorkspace();
+  syncUserAvatar();
+  renderCurrentView();
+  showToast("Profile photo removed.");
 }
 
 function saveStudentProfile(e) {
