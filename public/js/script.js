@@ -2508,7 +2508,7 @@ function renderCertificateGeneratorSection(metrics) {
   `;
 }
 
-function issueAndSaveCertificate() {
+async function issueAndSaveCertificate() {
   const m = computeMetrics();
   const recipient = (document.getElementById("certRecipientInput")?.value || state.user?.name || "Pranjal Prakhar").trim();
   const roll = (document.getElementById("certRollInput")?.value || state.user?.roll || "2628MCA0136").trim();
@@ -2518,13 +2518,37 @@ function issueAndSaveCertificate() {
     recipient, roll, roleTitle, score: m.total, verifiedCount: m.verifiedSet.size,
     issuedAt: new Date().toISOString().slice(0, 10)
   };
+  const downloaded = await downloadCertificatePdf(cert);
+  if (!downloaded) return;
   state.certificates.unshift(cert);
   saveUserWorkspace();
   updateBadges();
-  downloadCertificateHtml(cert);
   logApi("POST", "/api/certificates", 201, `Issued ${cert.certId} for ${recipient}`);
   renderCurrentView();
   showToast(`Issued & downloaded certificate ${cert.certId}!`);
+}
+
+async function downloadCertificatePdf(cert) {
+  try {
+    const response = await fetch("/api/certificates", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify(cert)
+    });
+    if (!response.ok) throw new Error("Certificate PDF could not be generated");
+    const url = URL.createObjectURL(await response.blob());
+    const link = document.createElement("a");
+    link.href = url;
+    link.download = `${cert.certId}.pdf`;
+    document.body.appendChild(link);
+    link.click();
+    link.remove();
+    setTimeout(() => URL.revokeObjectURL(url), 1000);
+    return true;
+  } catch (error) {
+    showToast(error.message || "Certificate PDF generation failed.");
+    return false;
+  }
 }
 
 function downloadCertificateHtml(cert) {
@@ -2773,7 +2797,7 @@ function renderProfileView() {
                   <p class="font-bold text-sm mt-1">${escapeHtml(c.recipient)} — ${escapeHtml(c.roleTitle)}</p>
                   <p class="text-[11px] text-slate-500">Roll: ${escapeHtml(c.roll)} • Issued: ${escapeHtml(c.issuedAt)} • Verified Skills: ${c.verifiedCount}</p>
                 </div>
-                <button onclick="downloadCertificateHtml(state.certificates[${idx}])" class="px-3.5 py-2 rounded-xl bg-indigo-600 hover:bg-indigo-500 text-white text-xs font-semibold shrink-0">Download</button>
+                <button onclick="downloadCertificatePdf(state.certificates[${idx}])" class="px-3.5 py-2 rounded-xl bg-indigo-600 hover:bg-indigo-500 text-white text-xs font-semibold shrink-0">Download PDF</button>
               </div>
             `).join("")}
           </div>
